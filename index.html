@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وصول ماريو إلى قلعته</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #87CEEB;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        .game-title {
+            text-align: center;
+            color: #E52521;
+            text-shadow: 3px 3px 0 #000;
+            padding: 15px 0;
+            font-size: 2.5rem;
+            font-weight: bold;
+            background-color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .game-board {
+            flex: 1;
+            position: relative;
+            background-color: #9ad5ec;
+            /* background-color: ; */
+            border: 5px solid #8B4513;
+            margin: 10px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="20" cy="20" r="5" fill="%23008000"/><circle cx="60" cy="40" r="7" fill="%23008000"/><circle cx="80" cy="20" r="6" fill="%23008000"/><circle cx="40" cy="70" r="8" fill="%23008000"/></svg>');
+        }
+        
+        .road {
+            position: absolute;
+            background-color: rgb(231, 231, 143);
+            border: 2px solid #654321;
+            border-radius: 20%;
+        }
+        
+        .stop-square {
+            position: absolute;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 5;
+        }
+        
+        .player {
+            position: absolute;
+            transition: all 0.3s ease;
+            z-index: 10;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        .home {
+            position: absolute;
+            z-index: 5;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        .controls-overlay {
+            position: absolute;
+            bottom: 30px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        .direction-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(3, 60px);
+            gap: 5px;
+        }
+        
+        .btn-mario {
+            background-color: #E52521;
+            color: white;
+            border: 3px solid #000;
+            font-weight: bold;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        
+        .btn-mario:hover:not(:disabled) {
+            background-color: #FF0000;
+            transform: scale(1.05);
+        }
+        
+        .btn-mario:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        
+        .btn-mario:disabled {
+            background-color: #cccccc;
+            color: #666666;
+            border-color: #999999;
+            cursor: not-allowed;
+        }
+        
+        #upBtn {
+            grid-column: 2;
+            grid-row: 1;
+        }
+        
+        #leftBtn {
+            grid-column: 1;
+            grid-row: 2;
+        }
+        
+        #rightBtn {
+            grid-column: 3;
+            grid-row: 2;
+        }
+        
+        #downBtn {
+            grid-column: 2;
+            grid-row: 3;
+        }
+        
+        .game-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .game-controls button {
+            padding: 12px 24px;
+            font-size: 1rem;
+        }
+        
+        .btn-start {
+            background-color: #28a745;
+        }
+        
+        .btn-start:hover:not(:disabled) {
+            background-color: #218838;
+        }
+        
+        .btn-reset {
+            background-color: #ffc107;
+        }
+        
+        .btn-reset:hover {
+            background-color: #e0a800;
+        }
+        
+        .info-overlay {
+            position: absolute;
+            top: 15%;
+            right: 3%;
+            background-color: rgba(248, 249, 250, 0.95);
+            border-radius: 10px;
+            padding: 15px 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            min-width: 250px;
+        }
+        
+        .timer {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #E52521;
+            margin-bottom: 10px;
+        }
+        
+        .game-message {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        
+        
+        /* Congratulations message styles */
+        .congratulations-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        .congratulations-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .congratulations-message {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            padding: 40px 60px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            transform: scale(0.8);
+            transition: transform 0.5s ease;
+            border: 5px solid #ff9900;
+            max-width: 80%;
+        }
+        
+        .congratulations-overlay.active .congratulations-message {
+            transform: scale(1);
+        }
+        
+        .congratulations-message h2 {
+            font-size: 3rem;
+            color: #e52521;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #000;
+            font-weight: bold;
+        }
+        
+        .congratulations-message p {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .congratulations-message button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            border: 3px solid #000;
+        }
+        
+        .congratulations-message button:hover {
+            background-color: #218838;
+            transform: scale(1.05);
+        }
+        
+        /* Stars animation */
+        .stars-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .star {
+            position: absolute;
+            background-color: #fff;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 1rem;
+                padding:8px 0;
+            }
+            
+            .direction-controls {
+                grid-template-columns: repeat(3, 50px);
+                grid-template-rows: repeat(3, 50px);
+            }
+            
+            .btn-mario {
+                font-size: 1.2rem;
+            }
+            
+            .game-controls button {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+            
+            .info-overlay {
+                top: 60px;
+                /* left: 10px; */
+                padding: 10px 15px;
+                min-width: 200px;
+            }
+            
+            .controls-overlay {
+                bottom: 10px;
+                right: 10px;
+            }
+            
+            .congratulations-message {
+                padding: 30px 40px;
+                max-width: 90%;
+            }
+            
+            .congratulations-message h2 {
+                font-size: 2rem;
+            }
+            
+            .congratulations-message p {
+                font-size: 1.2rem;
+            }
+        }
+        
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">🍄 وصول ماريو إلى قلعته 🍄</h1>
+        
+        <div class="game-board" id="gameBoard">
+
+        </div>
+        
+        <div class="info-overlay">
+            <div class="timer">
+                 وقت الانتظار: <span id="timer">0</span>ث
+            </div>
+            <div class="game-message" id="gameMessage">
+                اضغط ابدأ للبدء
+            </div>
+        </div>
+        
+        <div class="controls-overlay">
+            <div class="direction-controls">
+                <button class="btn-mario" id="upBtn" disabled>↑</button>
+                <button class="btn-mario" id="leftBtn" disabled>←</button>
+                <button class="btn-mario" id="rightBtn" disabled>→</button>
+                <button class="btn-mario" id="downBtn" disabled>↓</button>
+            </div>
+            <div class="game-controls">
+                <button class="btn-mario btn-start" id="startBtn">ابدأ</button>
+                <button class="btn-mario btn-reset" id="resetBtn">اعاده</button>
+            </div>
+        </div>
+        
+
+        <div class="congratulations-overlay" id="congratulationsOverlay">
+            <div class="stars-container" id="starsContainer"></div>
+            <div class="congratulations-message">
+                <h2>مبروك! 🎉</h2>
+                <p>لقد وصل ماريو إلى قلعته بنجاح!</p>
+                <button id="closeCongratulations">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Game variables
+            const gameBoard = document.getElementById('gameBoard');
+            const timerDisplay = document.getElementById('timer');
+            const startBtn = document.getElementById('startBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const upBtn = document.getElementById('upBtn');
+            const downBtn = document.getElementById('downBtn');
+            const leftBtn = document.getElementById('leftBtn');
+            const rightBtn = document.getElementById('rightBtn');
+            const gameMessage = document.getElementById('gameMessage');
+   
+            const congratulationsOverlay = document.getElementById('congratulationsOverlay');
+            const closeCongratulationsBtn = document.getElementById('closeCongratulations');
+            const starsContainer = document.getElementById('starsContainer');
+            
+            let playerPosition = { x: 0, y: 0 };
+            let homePosition = { x: 0, y: 0 };
+            let stopSquares = [];
+            let gameActive = false;
+            let isStopped = false;
+            let stopTimer = null;
+            let timerValue = 0;
+            let totalSteps = 0;
+            let currentSteps = 0;
+            
+            // Set up game board dimensions
+            function setupGameBoard() {
+                const boardWidth = gameBoard.offsetWidth;
+                const boardHeight = gameBoard.offsetHeight;
+                
+                // Clear previous game elements
+                gameBoard.innerHTML = '';
+                
+                // Calculate cell size based on board dimensions
+                const cellSize = Math.min(boardWidth / 10, boardHeight / 10);
+                
+                // Create road (maze path)
+                createRoad(cellSize, boardWidth, boardHeight);
+                
+                // Create stop squares
+                createStopSquares(cellSize);
+                
+                // Create home
+                createHome(cellSize, boardWidth, boardHeight);
+                
+                // Create player (Mario)
+                createPlayer(cellSize);
+                
+                // Calculate total steps for progress tracking
+                calculateTotalSteps();
+            }
+            
+            // Create the road/maze path
+            function createRoad(cellSize, boardWidth, boardHeight) {
+                const roadCoordinates = [
+                    {x: 0, y: 4}, {x: 1, y: 4}, {x: 2, y: 4}, {x: 3, y: 4}, {x: 4, y: 4},
+                    {x: 4, y: 3}, {x: 4, y: 2}, {x: 4, y: 1}, {x: 4, y: 0},
+                    {x: 5, y: 0}, {x: 6, y: 0}, {x: 7, y: 0}, {x: 8, y: 0}, {x: 9, y: 0},
+                    {x: 9, y: 1}, {x: 9, y: 2}, {x: 9, y: 3}, {x: 9, y: 4},
+                    {x: 8, y: 4}, {x: 7, y: 4}, {x: 7, y: 5}, {x: 7, y: 6}, {x: 7, y: 7},
+                    {x: 8, y: 7}, {x: 9, y: 7}, {x: 9, y: 8}, {x: 9, y: 9}
+                ];
+                
+                roadCoordinates.forEach(coord => {
+                    const road = document.createElement('div');
+                    road.className = 'road';
+                    road.style.width = `${cellSize}px`;
+                    road.style.height = `${cellSize}px`;
+                    road.style.left = `${coord.x * cellSize}px`;
+                    road.style.top = `${coord.y * cellSize}px`;
+                    gameBoard.appendChild(road);
+                });
+                
+                // Set player start position
+                playerPosition = { x: 0, y: 4 };
+                
+                // Set home position
+                homePosition = { x: 9, y: 9 };
+            }
+            
+            // Create stop squares
+            function createStopSquares(cellSize) {
+                stopSquares = [
+                    {x: 2, y: 4},
+                    {x: 4, y: 1},
+                    {x: 7, y: 4},
+                    {x: 9, y: 0}
+                ];
+                
+                stopSquares.forEach((square, index) => {
+                    const stopSquare = document.createElement('div');
+                    stopSquare.className = 'stop-square';
+                    stopSquare.id = `stop-${index}`;
+                    stopSquare.style.width = `${cellSize}px`;
+                    stopSquare.style.height = `${cellSize}px`;
+                    stopSquare.style.left = `${square.x * cellSize}px`;
+                    stopSquare.style.top = `${square.y * cellSize}px`;
+                    stopSquare.style.backgroundImage = 'url(images/stop.png)';
+                    gameBoard.appendChild(stopSquare);
+                });
+            }
+            
+            // Create player (Mario)
+            function createPlayer(cellSize) {
+                const player = document.createElement('div');
+                player.className = 'player';
+                player.id = 'player';
+                player.style.width = `${cellSize}px`;
+                player.style.height = `${cellSize}px`;
+                player.style.left = `${playerPosition.x * cellSize}px`;
+                player.style.top = `${playerPosition.y * cellSize}px`;
+                player.style.backgroundImage = 'url(images/player.png)';
+                gameBoard.appendChild(player);
+            }
+            
+            // Create home
+            function createHome(cellSize, boardWidth, boardHeight) {
+                const home = document.createElement('div');
+                home.className = 'home';
+                home.id = 'home';
+                home.style.width = `${cellSize}px`;
+                home.style.height = `${cellSize}px`;
+                home.style.left = `${homePosition.x * cellSize}px`;
+                home.style.top = `${homePosition.y * cellSize}px`;
+                home.style.backgroundImage = 'url(images/home.png)';
+                gameBoard.appendChild(home);
+            }
+            
+            // Calculate total steps for progress tracking
+            function calculateTotalSteps() {
+                totalSteps = 28;
+                currentSteps = 0;
+                // updateProgress();
+            }
+            
+            
+            
+            // Move player
+            function movePlayer(direction) {
+                if (!gameActive || isStopped) return;
+                
+                const cellSize = Math.min(gameBoard.offsetWidth / 10, gameBoard.offsetHeight / 10);
+                let newX = playerPosition.x;
+                let newY = playerPosition.y;
+                
+                switch(direction) {
+                    case 'up':
+                        newY = Math.max(0, playerPosition.y - 1);
+                        break;
+                    case 'down':
+                        newY = Math.min(9, playerPosition.y + 1);
+                        break;
+                    case 'left':
+                        newX = Math.max(0, playerPosition.x - 1);
+                        break;
+                    case 'right':
+                        newX = Math.min(9, playerPosition.x + 1);
+                        break;
+                }
+                
+                const isOnRoad = checkIfOnRoad(newX, newY);
+                console.log(isOnRoad);
+                if (isOnRoad) {
+                    console.log(isOnRoad);
+                    playerPosition.x = newX;
+                    playerPosition.y = newY;
+                    
+                    const player = document.getElementById('player');
+                    player.style.left = `${playerPosition.x * cellSize}px`;
+                    player.style.top = `${playerPosition.y * cellSize}px`;
+                    
+                    currentSteps++;
+                    // updateProgress();
+                    
+                    checkStopSquare();
+                    checkHomeReached();
+                }
+                // لا نقوم بأي شيء إذا لم يكن على الطريق (لا تزيد التقدم)
+            }
+            
+            // Check if position is on the road
+            function checkIfOnRoad(x, y) {
+                const roadCoordinates = [
+                    {x: 0, y: 4}, {x: 1, y: 4}, {x: 2, y: 4}, {x: 3, y: 4}, {x: 4, y: 4},
+                    {x: 4, y: 3}, {x: 4, y: 2}, {x: 4, y: 1}, {x: 4, y: 0},
+                    {x: 5, y: 0}, {x: 6, y: 0}, {x: 7, y: 0}, {x: 8, y: 0}, {x: 9, y: 0},
+                    {x: 9, y: 1}, {x: 9, y: 2}, {x: 9, y: 3}, {x: 9, y: 4},
+                    {x: 8, y: 4}, {x: 7, y: 4}, {x: 7, y: 5}, {x: 7, y: 6}, {x: 7, y: 7},
+                    {x: 8, y: 7}, {x: 9, y: 7}, {x: 9, y: 8}, {x: 9, y: 9}
+                ];
+                
+                return roadCoordinates.some(coord => coord.x === x && coord.y === y);
+            }
+            
+            // Check if player is on a stop square
+            function checkStopSquare() {
+                const isOnStopSquare = stopSquares.some(square => 
+                    square.x === playerPosition.x && square.y === playerPosition.y
+                );
+                
+                if (isOnStopSquare && !isStopped) {
+                    isStopped = true;
+                    timerValue = 31;
+                    gameMessage.textContent = "⛔ ! انتظر...";
+                    
+                    disableMovementButtons(true);
+                    
+                    stopTimer = setInterval(() => {
+                        timerValue--;
+                        timerDisplay.textContent = timerValue;
+                        
+                        if (timerValue <= 0) {
+                            clearInterval(stopTimer);
+                            isStopped = false;
+                            timerDisplay.textContent = '0';
+                            gameMessage.textContent = "✅ يمكنك التحرك الان!";
+                            
+                            disableMovementButtons(false);
+                        }
+                    }, 1000);
+                }
+            }
+            function disableMovementButtons(disabled) {
+                upBtn.disabled = disabled;
+                downBtn.disabled = disabled;
+                leftBtn.disabled = disabled;
+                rightBtn.disabled = disabled;
+            }
+
+            function checkHomeReached() {
+                if (playerPosition.x === homePosition.x && playerPosition.y === homePosition.y) {
+                    gameActive = false;
+                    gameMessage.textContent = "🎉 لقد وصل ماريو للمنزل!";
+                    disableMovementButtons(true);
+                    
+                    // Show congratulations message
+                    showCongratulations();
+                    
+                    try {
+                        const audio = new Audio('audio/clap.mp3');
+                        audio.play().catch(e => {
+                            console.log("Audio playback failed:", e);
+                        });
+                    } catch (e) {
+                        console.log("Audio not supported");
+                    }
+                }
+            }
+
+            function showCongratulations() {
+                // Create stars
+                createStars();
+                
+                // Show the overlay
+                congratulationsOverlay.classList.add('active');
+            }
+            
+            // Create stars for the congratulations overlay
+            function createStars() {
+                starsContainer.innerHTML = '';
+                
+                for (let i = 0; i < 50; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    
+                    // Random size between 2px and 6px
+                    const size = Math.random() * 4 + 2;
+                    star.style.width = `${size}px`;
+                    star.style.height = `${size}px`;
+                    
+                    // Random position
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.top = `${Math.random() * 100}%`;
+                    
+                    // Random animation delay
+                    star.style.animationDelay = `${Math.random() * 2}s`;
+                    
+                    starsContainer.appendChild(star);
+                }
+            }
+            
+            // Close congratulations message
+            function closeCongratulations() {
+                congratulationsOverlay.classList.remove('active');
+            }
+            
+            // Start game
+            function startGame() {
+                gameActive = true;
+                startBtn.disabled = true;
+                gameMessage.textContent = "🎮 وصل ماريو لمنزله!";
+                disableMovementButtons(false);
+                const audio = new Audio('audio/start.mp3'); // ضع اسم ملف الصوت هنا
+                 audio.play();
+            }
+            
+            // Reset game
+            function resetGame() {
+                gameActive = false;
+                isStopped = false;
+                startBtn.disabled = false;
+                gameMessage.textContent = "اضغط ابدا للبدء!";
+                
+                if (stopTimer) {
+                    clearInterval(stopTimer);
+                    timerValue = 0;
+                    timerDisplay.textContent = '0';
+                }
+                
+                disableMovementButtons(true);
+                setupGameBoard();
+                
+                // Hide congratulations if visible
+                closeCongratulations();
+            }
+            
+            // Keyboard controls
+            document.addEventListener('keydown', function(e) {
+                if (!gameActive || isStopped) return;
+                
+                switch(e.key) {
+                    case 'ArrowUp':
+                        e.preventDefault();
+                        movePlayer('up');
+                        break;
+                    case 'ArrowDown':
+                        e.preventDefault();
+                        movePlayer('down');
+                        break;
+                    case 'ArrowLeft':
+                        e.preventDefault();
+                        movePlayer('left');
+                        break;
+                    case 'ArrowRight':
+                        e.preventDefault();
+                        movePlayer('right');
+                        break;
+                }
+            });
+            
+            // Button controls
+            upBtn.addEventListener('click', () => movePlayer('up'));
+            downBtn.addEventListener('click', () => movePlayer('down'));
+            leftBtn.addEventListener('click', () => movePlayer('left'));
+            rightBtn.addEventListener('click', () => movePlayer('right'));
+            
+            startBtn.addEventListener('click', startGame);
+            resetBtn.addEventListener('click', resetGame);
+            closeCongratulationsBtn.addEventListener('click', closeCongratulations);
+            
+            // Initialize game board on load and resize
+            window.addEventListener('load', setupGameBoard);
+            window.addEventListener('resize', setupGameBoard);
+            
+            // Initially disable movement buttons
+            disableMovementButtons(true);
+        });
+    </script>
+</body>
+</html>
